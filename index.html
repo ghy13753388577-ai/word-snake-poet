@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诗意贪吃蛇 - Word Snake Poet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            color: #fff;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .game-section {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #e94560;
+            margin-bottom: 20px;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        canvas {
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            background: #0a0a0a;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #e94560, #c73e54);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1em;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.6);
+        }
+
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #533483, #7b68ee);
+            box-shadow: 0 4px 15px rgba(83, 52, 131, 0.4);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            box-shadow: 0 6px 20px rgba(83, 52, 131, 0.6);
+        }
+
+        /* 单词盒子 */
+        .word-box-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            min-width: 280px;
+            max-width: 320px;
+        }
+
+        .word-box-title {
+            font-size: 1.3em;
+            color: #ffd700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .word-count {
+            background: #e94560;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+        }
+
+        .word-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-height: 100px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 2px dashed rgba(255, 215, 0, 0.3);
+        }
+
+        .word-tag {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.95em;
+            animation: popIn 0.3s ease;
+            box-shadow: 0 2px 8px rgba(255, 215, 0, 0.4);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .empty-hint {
+            color: #666;
+            font-style: italic;
+            width: 100%;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* 诗歌展示区 */
+        .poem-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .poem-section.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .poem-title {
+            color: #e94560;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .poem-content {
+            font-size: 1em;
+            line-height: 1.8;
+            color: #e0e0e0;
+            white-space: pre-wrap;
+            font-family: 'Georgia', serif;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            border-left: 3px solid #e94560;
+        }
+
+        .remix-btn {
+            background: linear-gradient(135deg, #00d9ff, #0099cc);
+            padding: 6px 15px;
+            font-size: 0.85em;
+            margin: 0;
+        }
+
+        /* 图像展示区 */
+        .image-section {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .image-section.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .generated-image {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .image-placeholder {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+        }
+
+        /* 弹窗 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal.visible {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            border: 2px solid #e94560;
+            box-shadow: 0 0 50px rgba(233, 69, 96, 0.5);
+        }
+
+        .modal h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .modal p {
+            color: #ccc;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #e94560;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .instructions {
+            margin-top: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.85em;
+        }
+
+        .api-config {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        .api-config input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.9em;
+        }
+
+        .api-config input::placeholder {
+            color: #666;
+        }
+
+        .api-config label {
+            display: block;
+            text-align: left;
+            color: #aaa;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+
+        .status-message {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #e94560;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            display: none;
+            z-index: 50;
+            animation: slideUp 0.3s ease;
+        }
+
+        .status-message.visible {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- 游戏区域 -->
+        <div class="game-section">
+            <h1>🐍 诗意贪吃蛇</h1>
+            <p class="subtitle">收集 8 个单词，让 AI 为你创作诗歌与画作</p>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            
+            <div class="controls">
+                <button class="btn" id="startBtn" onclick="startGame()">开始游戏</button>
+                <button class="btn btn-secondary" onclick="pauseGame()">暂停</button>
+                <button class="btn btn-secondary" onclick="resetGame()">重置</button>
+            </div>
+            
+            <div class="instructions">
+                <p>使用方向键 ↑ ↓ ← → 控制蛇移动，收集单词</p>
+            </div>
+            
+            <div class="api-config">
+                <label>OpenAI API Key (用于作诗):</label>
+                <input type="password" id="openaiKey" placeholder="sk-...">
+                <label>图像生成 API Key (可选):</label>
+                <input type="password" id="imageKey" placeholder="可选，用于生成图像">
+            </div>
+        </div>
+        
+        <!-- 单词盒子和诗歌区域 -->
+        <div class="word-box-section">
+            <div class="word-box-title">
+                📦 单词收集盒
+                <span class="word-count" id="wordCount">0/8</span>
+            </div>
+            
+            <div class="word-list" id="wordList">
+                <span class="empty-hint">还没有收集到单词，快去游戏中收集吧！</span>
+            </div>
+            
+            <!-- 诗歌展示 -->
+            <div class="poem-section" id="poemSection">
+                <div class="poem-title">
+                    <span>📝 AI 创作的诗歌</span>
+                    <button class="btn remix-btn" onclick="remixPoem()">🎲 重新混合</button>
+                </div>
+                <div class="poem-content" id="poemContent"></div>
+            </div>
+            
+            <!-- 图像展示 -->
+            <div class="image-section" id="imageSection">
+                <div class="poem-title">🎨 根据诗歌生成的图像</div>
+                <div id="imageContainer">
+                    <div class="image-placeholder">图像生成中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 状态提示 -->
+    <div class="status-message" id="statusMessage"></div>
+    
+    <!-- 加载弹窗 -->
+    <div class="modal" id="loadingModal">
+        <div class="modal-content">
+            <div class="loading"></div>
+            <p style="margin-top: 20px;">AI 正在创作中...</p>
+        </div>
+    </div>
+    
+    <!-- 完成弹窗 -->
+    <div class="modal" id="completeModal">
+        <div class="modal-content">
+            <h2>🎉 创作完成！</h2>
+            <p>你已经收集了 8 个单词，AI 已经为你创作了一首诗歌和一幅画作！</p>
+            <button class="btn" onclick="closeModal()">继续游戏</button>
+            <button class="btn btn-secondary" onclick="startNewRound()">开始新一轮</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const wordCountElement = document.getElementById('wordCount');
+        const wordListElement = document.getElementById('wordList');
+        const progressFillElement = document.getElementById('progressFill');
+        const poemSection = document.getElementById('poemSection');
+        const poemContent = document.getElementById('poemContent');
+        const imageSection = document.getElementById('imageSection');
+        const imageContainer = document.getElementById('imageContainer');
+        const loadingModal = document.getElementById('loadingModal');
+        const completeModal = document.getElementById('completeModal');
+        const statusMessage = document.getElementById('statusMessage');
+        const startBtn = document.getElementById('startBtn');
+
+        // 游戏配置
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+        const TARGET_WORD_COUNT = 8;
+
+        // 单词库 - 精心挑选的富有诗意的词汇
+        const wordLibrary = [
+            '月亮', '星光', '海洋', '花朵', '梦境', '微风', '雨滴', '彩虹',
+            '森林', '山峰', '云朵', '夕阳', '晨曦', '雪花', '火焰', '流水',
+            '落叶', '飞鸟', '蝴蝶', '星辰', '夜空', '晨曦', '薄雾', '晨曦',
+            '思念', '温柔', '宁静', '自由', '希望', '远方', '时光', '记忆',
+            '微笑', '眼泪', '拥抱', '离别', '重逢', '等待', '追寻', '守护'
+        ];
+
+        let snake = [];
+        let currentWord = null;
+        let collectedWords = [];
+        let dx = 0;
+        let dy = 0;
+        let gameLoop = null;
+        let isGameRunning = false;
+        let isPaused = false;
+        let currentPoem = '';
+        let isGenerating = false;
+
+        // 初始化游戏
+        function initGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            dx = 1;
+            dy = 0;
+            generateNewWord();
+        }
+
+        // 生成新单词
+        function generateNewWord() {
+            let availableWords = wordLibrary.filter(w => !collectedWords.includes(w));
+            if (availableWords.length === 0) {
+                availableWords = wordLibrary;
+            }
+            
+            const word = availableWords[Math.floor(Math.random() * availableWords.length)];
+            
+            do {
+                currentWord = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount),
+                    text: word
+                };
+            } while (isSnakeAt(currentWord.x, currentWord.y));
+        }
+
+        // 检查蛇是否在指定位置
+        function isSnakeAt(x, y) {
+            return snake.some(segment => segment.x === x && segment.y === y);
+        }
+
+        // 绘制游戏
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制网格
+            ctx.strokeStyle = '#1a1a2a';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            // 绘制蛇
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    ctx.fillStyle = '#e94560';
+                    ctx.shadowColor = '#e94560';
+                    ctx.shadowBlur = 15;
+                } else {
+                    const alpha = Math.max(0.3, 1 - index * 0.05);
+                    ctx.fillStyle = `rgba(233, 69, 96, ${alpha})`;
+                    ctx.shadowBlur = 0;
+                }
+                
+                ctx.fillRect(
+                    segment.x * gridSize + 1,
+                    segment.y * gridSize + 1,
+                    gridSize - 2,
+                    gridSize - 2
+                );
+            });
+
+            ctx.shadowBlur = 0;
+
+            // 绘制单词食物
+            if (currentWord) {
+                // 背景光晕
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+                ctx.beginPath();
+                ctx.arc(
+                    currentWord.x * gridSize + gridSize / 2,
+                    currentWord.y * gridSize + gridSize / 2,
+                    gridSize / 2 + 5,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+
+                // 绘制文字背景
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(
+                    currentWord.x * gridSize - 10,
+                    currentWord.y * gridSize - 5,
+                    gridSize + 20,
+                    gridSize + 10
+                );
+
+                // 绘制文字
+                ctx.fillStyle = '#1a1a2e';
+                ctx.font = 'bold 12px Microsoft YaHei';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(
+                    currentWord.text,
+                    currentWord.x * gridSize + gridSize / 2,
+                    currentWord.y * gridSize + gridSize / 2
+                );
+            }
+        }
+
+        // 更新游戏状态
+        function update() {
+            if (isPaused || isGenerating) return;
+
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+            // 检查撞墙
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
+
+            // 检查撞到自己
+            if (isSnakeAt(head.x, head.y)) {
+                gameOver();
+                return;
+            }
+
+            snake.unshift(head);
+
+            // 检查是否吃到单词
+            if (currentWord && head.x === currentWord.x && head.y === currentWord.y) {
+                collectWord(currentWord.text);
+                generateNewWord();
+            } else {
+                snake.pop();
+            }
+        }
+
+        // 收集单词
+        function collectWord(word) {
+            collectedWords.push(word);
+            updateWordBox();
+            showStatus(`收集到单词: ${word}`);
+            
+            // 检查是否收集够8个单词
+            if (collectedWords.length === TARGET_WORD_COUNT) {
+                setTimeout(() => {
+                    generatePoemAndImage();
+                }, 500);
+            }
+        }
+
+        // 更新单词盒子显示
+        function updateWordBox() {
+            wordCountElement.textContent = `${collectedWords.length}/${TARGET_WORD_COUNT}`;
+            progressFillElement.style.width = `${(collectedWords.length / TARGET_WORD_COUNT) * 100}%`;
+            
+            if (collectedWords.length === 0) {
+                wordListElement.innerHTML = '<span class="empty-hint">还没有收集到单词，快去游戏中收集吧！</span>';
+            } else {
+                wordListElement.innerHTML = collectedWords.map(word => 
+                    `<span class="word-tag">${word}</span>`
+                ).join('');
+            }
+        }
+
+        // 显示状态消息
+        function showStatus(message) {
+            statusMessage.textContent = message;
+            statusMessage.classList.add('visible');
+            setTimeout(() => {
+                statusMessage.classList.remove('visible');
+            }, 2000);
+        }
+
+        // 生成诗歌和图像
+        async function generatePoemAndImage() {
+            isGenerating = true;
+            loadingModal.classList.add('visible');
+            
+            try {
+                // 生成诗歌
+                await generatePoem();
+                
+                // 生成图像
+                await generateImage();
+                
+                // 显示完成弹窗
+                loadingModal.classList.remove('visible');
+                completeModal.classList.add('visible');
+                
+            } catch (error) {
+                console.error('生成失败:', error);
+                showStatus('生成失败，请检查 API Key');
+                loadingModal.classList.remove('visible');
+            }
+            
+            isGenerating = false;
+        }
+
+        // 生成诗歌
+        async function generatePoem() {
+            const apiKey = document.getElementById('openaiKey').value;
+            
+            if (!apiKey) {
+                // 如果没有 API Key，使用本地生成
+                currentPoem = generateLocalPoem();
+            } else {
+                try {
+                    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: 'gpt-3.5-turbo',
+                            messages: [{
+                                role: 'user',
+                                content: `请用以下8个中文词语创作一首优美的现代诗（4-8行）：${collectedWords.join('、')}
+                                
+要求：
+1. 诗歌要有意境和情感
+2. 要自然融入所有给定的词语
+3. 语言优美，有节奏感
+4. 直接返回诗歌内容，不要解释`
+                            }],
+                            temperature: 0.8
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    currentPoem = data.choices[0].message.content.trim();
+                } catch (error) {
+                    console.error('API 调用失败，使用本地生成:', error);
+                    currentPoem = generateLocalPoem();
+                }
+            }
+            
+            // 显示诗歌
+            poemContent.textContent = currentPoem;
+            poemSection.classList.add('visible');
+        }
+
+        // 本地生成诗歌（备用）
+        function generateLocalPoem() {
+            const templates = [
+                `${collectedWords[0]}下的${collectedWords[1]}，
+${collectedWords[2]}轻轻拂过${collectedWords[3]}，
+${collectedWords[4]}在${collectedWords[5]}中闪烁，
+${collectedWords[6]}般的${collectedWords[7]}，
+在时光中永恒。`,
+                
+                `当${collectedWords[0]}遇见${collectedWords[1]}，
+世界变得${collectedWords[2]}，
+${collectedWords[3]}在${collectedWords[4]}中起舞，
+${collectedWords[5]}诉说着${collectedWords[6]}的故事，
+而${collectedWords[7]}，是这一切的见证。`,
+                
+                `${collectedWords[0]}，${collectedWords[1]}，${collectedWords[2]}，
+三者交织成梦，
+${collectedWords[3]}与${collectedWords[4]}相伴，
+${collectedWords[5]}在${collectedWords[6]}中沉睡，
+唯有${collectedWords[7]}，醒着。`
+            ];
+            
+            return templates[Math.floor(Math.random() * templates.length)];
+        }
+
+        // 重新混合诗歌
+        async function remixPoem() {
+            loadingModal.classList.add('visible');
+            
+            try {
+                await generatePoem();
+            } catch (error) {
+                showStatus('重新生成失败');
+            }
+            
+            loadingModal.classList.remove('visible');
+        }
+
+        // 生成图像
+        async function generateImage() {
+            const imageKey = document.getElementById('imageKey').value;
+            
+            imageSection.classList.add('visible');
+            imageContainer.innerHTML = '<div class="image-placeholder">正在创作画作...</div>';
+            
+            if (!imageKey) {
+                // 如果没有图像 API Key，使用占位图或提示
+                setTimeout(() => {
+                    imageContainer.innerHTML = `
+                        <div class="image-placeholder" style="padding: 20px; text-align: center;">
+                            <p>🎨 图像生成需要图像 API Key</p>
+                            <p style="font-size: 0.85em; margin-top: 10px;">请在下方输入 API Key 后重新开始游戏</p>
+                        </div>
+                    `;
+                }, 1000);
+                return;
+            }
+            
+            try {
+                // 这里可以使用 DALL-E、Stable Diffusion 等 API
+                // 示例使用占位图服务
+                const poemKeywords = collectedWords.slice(0, 4).join(',');
+                const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+                    `A beautiful artistic illustration inspired by poetry: ${currentPoem.substring(0, 100)}. ` +
+                    `Dreamy, poetic atmosphere with elements: ${poemKeywords}. ` +
+                    `Chinese art style, watercolor, ethereal lighting, masterpiece`
+                )}?width=512&height=512&nologo=true`;
+                
+                imageContainer.innerHTML = `<img src="${imageUrl}" alt="生成的图像" class="generated-image" onerror="this.parentElement.innerHTML='<div class=\'image-placeholder\'>图像加载失败</div>'">`;
+                
+            } catch (error) {
+                imageContainer.innerHTML = '<div class="image-placeholder">图像生成失败</div>';
+            }
+        }
+
+        // 游戏主循环
+        function gameStep() {
+            update();
+            draw();
+        }
+
+        // 开始游戏
+        function startGame() {
+            if (isGameRunning) return;
+            
+            isGameRunning = true;
+            isPaused = false;
+            startBtn.textContent = '游戏中...';
+            startBtn.disabled = true;
+            
+            initGame();
+            gameLoop = setInterval(gameStep, 120);
+        }
+
+        // 暂停游戏
+        function pauseGame() {
+            if (!isGameRunning) return;
+            isPaused = !isPaused;
+            event.target.textContent = isPaused ? '继续' : '暂停';
+        }
+
+        // 重置游戏
+        function resetGame() {
+            clearInterval(gameLoop);
+            isGameRunning = false;
+            isPaused = false;
+            isGenerating = false;
+            collectedWords = [];
+            currentPoem = '';
+            
+            startBtn.textContent = '开始游戏';
+            startBtn.disabled = false;
+            
+            poemSection.classList.remove('visible');
+            imageSection.classList.remove('visible');
+            completeModal.classList.remove('visible');
+            
+            updateWordBox();
+            initGame();
+            draw();
+        }
+
+        // 游戏结束
+        function gameOver() {
+            clearInterval(gameLoop);
+            isGameRunning = false;
+            startBtn.textContent = '开始游戏';
+            startBtn.disabled = false;
+            showStatus('游戏结束！');
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            completeModal.classList.remove('visible');
+        }
+
+        // 开始新一轮
+        function startNewRound() {
+            closeModal();
+            // 清空收集的单词，保留诗歌和图像
+            collectedWords = [];
+            updateWordBox();
+            
+            // 重置蛇的位置
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            dx = 1;
+            dy = 0;
+            generateNewWord();
+            
+            // 重新开始游戏
+            startGame();
+        }
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (!isGameRunning || isPaused || isGenerating) {
+                if (!isGameRunning && [37, 38, 39, 40].includes(e.keyCode)) {
+                    startGame();
+                }
+                return;
+            }
+
+            switch(e.keyCode) {
+                case 37:
+                    if (dx !== 1) { dx = -1; dy = 0; }
+                    break;
+                case 38:
+                    if (dy !== 1) { dx = 0; dy = -1; }
+                    break;
+                case 39:
+                    if (dx !== -1) { dx = 1; dy = 0; }
+                    break;
+                case 40:
+                    if (dy !== -1) { dx = 0; dy = 1; }
+                    break;
+            }
+        });
+
+        // 初始绘制
+        initGame();
+        draw();
+    </script>
+</body>
+</html>
